@@ -40,6 +40,7 @@
     return active &&
       typeof active.id === "string" &&
       DIRECTIONS.includes(active.direction) &&
+      (active.exitRule === undefined || ["existing", "trailing_1r"].includes(active.exitRule)) &&
       Number.isFinite(active.entryAt) &&
       Number.isFinite(active.entryPrice) &&
       active.entryPrice > 0 &&
@@ -47,7 +48,12 @@
       Number.isFinite(active.target1) &&
       Number.isFinite(active.target2) &&
       active.context &&
-      typeof active.context === "object";
+      typeof active.context === "object" &&
+      (active.exitRule !== "trailing_1r" ||
+        Number.isFinite(active.riskDistance) && active.riskDistance > 0 &&
+        Number.isFinite(active.bestFavorablePrice) &&
+        typeof active.trailingActive === "boolean" &&
+        Number.isFinite(active.trailingStop));
   }
 
   function restoreState(value) {
@@ -95,18 +101,54 @@
     let exitReason = null;
     if (next.active) {
       const active = next.active;
-      if (active.direction === "bullish" && price <= active.stop ||
-          active.direction === "bearish" && price >= active.stop) {
-        exitReason = "invalidation";
-      } else if (active.direction === "bullish" && price >= active.target1 ||
-          active.direction === "bearish" && price <= active.target1) {
-        exitReason = "target_1r";
+      const exitRule = active.exitRule === "trailing_1r" ? "trailing_1r" : "existing";
+      const activeStop = exitRule === "trailing_1r" && Number.isFinite(active.trailingStop)
+        ? active.trailingStop
+        : active.stop;
+      const activeTarget = exitRule === "trailing_1r" ? active.target2 : active.target1;
+      if (active.direction === "bullish" && price <= activeStop ||
+          active.direction === "bearish" && price >= activeStop) {
+        if (exitRule === "trailing_1r" && active.trailingActive) {
+          exitReason = active.direction === "bullish" && activeStop <= active.entryPrice ||
+            active.direction === "bearish" && activeStop >= active.entryPrice
+            ? "breakeven_stop"
+            : "trailing_stop";
+        } else {
+          exitReason = "invalidation";
+        }
+      } else if (active.direction === "bullish" && price >= activeTarget ||
+          active.direction === "bearish" && price <= activeTarget) {
+        exitReason = exitRule === "trailing_1r" ? "target_2r" : "target_1r";
       } else if (analysis.key !== active.direction) {
         exitReason = "signal_ceased";
       }
 
       next = { ...next, lastSignalKey: analysis.key };
-      if (!exitReason) return { state: next, event: null, status: "tracking" };
+      if (!exitReason) {
+        if (exitRule === "trailing_1r") {
+          let bestFavorablePrice = active.bestFavorablePrice;
+          let trailingActive = active.trailingActive;
+          let trailingStop = active.trailingStop;
+          if (active.direction === "bullish") {
+            bestFavorablePrice = Math.max(bestFavorablePrice, price);
+            if (bestFavorablePrice >= active.entryPrice + active.riskDistance) {
+              trailingActive = true;
+              trailingStop = Math.max(active.entryPrice, bestFavorablePrice - active.riskDistance);
+            }
+          } else {
+            bestFavorablePrice = Math.min(bestFavorablePrice, price);
+            if (bestFavorablePrice <= active.entryPrice - active.riskDistance) {
+              trailingActive = true;
+              trailingStop = Math.min(active.entryPrice, bestFavorablePrice + active.riskDistance);
+            }
+          }
+          next = {
+            ...next,
+            active: { ...active, bestFavorablePrice, trailingActive, trailingStop }
+          };
+        }
+        return { state: next, event: null, status: "tracking" };
+      }
 
       const event = {
         id: `exit:${key}`,
@@ -132,6 +174,7 @@
     const context = {
       signal: analysis.key,
       rule: analysis.reason,
+      exitRule: options.exitRule === "trailing_1r" ? "trailing_1r" : "existing",
       sma9: analysis.sma9,
       sma21: analysis.sma21,
       rsi14: analysis.rsi14,
@@ -145,6 +188,11 @@
       stop: analysis.scenario.stop,
       target1: analysis.scenario.target1,
       target2: analysis.scenario.target2,
+      exitRule: options.exitRule === "trailing_1r" ? "trailing_1r" : "existing",
+      riskDistance: analysis.scenario.riskDistance,
+      bestFavorablePrice: price,
+      trailingActive: false,
+      trailingStop: analysis.scenario.stop,
       source: observation.source,
       context
     };

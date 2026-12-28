@@ -24,7 +24,10 @@
     "entry": "next complete candle open after a false-to-true bullish transition",
     "stop": "lowest low of the 14 candles preceding the signal candle",
     "target": "2R, where 1R = next-candle-open entry reference minus prior-14-candle low",
-    "exit": "stop/target intrabar; otherwise close when bullish condition ceases; force close any remaining position at final complete close",
+    "existing_exit": "initial stop or fixed 2R target intrabar; otherwise close when the bullish signal ceases; force close at final complete close",
+    "trailing_exit": "same entries and 2R target; after a completed candle first reaches +1R, move stop to breakeven and trail at best favorable price minus 1R; the updated stop applies from the next candle; signal-cease remains an exit",
+    "trailing_exit_no_lookahead": "stop updates use only the completed candle high; a new stop is not tested against that same candle's low",
+    "exit_precedence": "gap/stop first; if stop and 2R target are both touched in one candle, stop first; target next; signal-cease at close only if neither price exit occurred",
     "same_candle_stop_and_target": "stop first",
     "signal_reentry": "one entry per bullish episode; no re-entry until the signal has ceased and reappears",
     "invalid_entry": "skip if next open is at or below the stop",
@@ -37,6 +40,7 @@
   },
   "scenarios": {
     "frictionless_reference": {
+      "exit_rule": "existing",
       "fee_per_side_percent": 0.0,
       "slippage_per_side_percent": 0.0,
       "trade_count": 839,
@@ -56,6 +60,7 @@
       }
     },
     "base_0.10_fee_0.05_slippage_each_side": {
+      "exit_rule": "existing",
       "fee_per_side_percent": 0.1,
       "slippage_per_side_percent": 0.05,
       "trade_count": 839,
@@ -75,6 +80,7 @@
       }
     },
     "higher_0.10_fee_0.10_slippage_each_side": {
+      "exit_rule": "existing",
       "fee_per_side_percent": 0.1,
       "slippage_per_side_percent": 0.1,
       "trade_count": 839,
@@ -91,6 +97,150 @@
         "signal_ceased": 832,
         "stop": 1,
         "target_2r": 6
+      }
+    }
+  },
+  "exit_rule_comparison": {
+    "entry_rule_unchanged": true,
+    "existing_rule": "initial stop + fixed 2R target + signal-cease exit",
+    "new_rule": "after +1R, breakeven then 1R trailing stop + fixed 2R target + signal-cease exit",
+    "trailing_stop_effective_from": "the candle after the completed candle that raises the stop",
+    "same_candle_stop_and_target": "stop first",
+    "cost_scenarios": {
+      "frictionless_reference": {
+        "fee_per_side_percent": 0.0,
+        "slippage_per_side_percent": 0.0,
+        "existing_exit": {
+          "exit_rule": "existing",
+          "fee_per_side_percent": 0.0,
+          "slippage_per_side_percent": 0.0,
+          "trade_count": 839,
+          "skipped_invalid_entries": 0,
+          "unfilled_final_signals": 0,
+          "win_rate_percent": 41.12038140643623,
+          "net_pnl_usdt_per_one_paxg_per_trade": 131.2400000000066,
+          "aggregate_entry_notional_usdt": 3080088.41,
+          "net_return_percent_of_aggregate_entry_notional": 0.004260916653363421,
+          "expectancy_usdt_per_one_paxg_trade": 0.15642431466031775,
+          "expectancy_r_multiple": 0.030770655247944964,
+          "max_drawdown_usdt_per_one_paxg_sequence": 19.329999999998563,
+          "exit_reasons": {
+            "signal_ceased": 832,
+            "stop": 1,
+            "target_2r": 6
+          }
+        },
+        "trailing_exit": {
+          "exit_rule": "trail_after_1r",
+          "fee_per_side_percent": 0.0,
+          "slippage_per_side_percent": 0.0,
+          "trade_count": 839,
+          "skipped_invalid_entries": 0,
+          "unfilled_final_signals": 0,
+          "win_rate_percent": 41.12038140643623,
+          "net_pnl_usdt_per_one_paxg_per_trade": 131.23000000000638,
+          "aggregate_entry_notional_usdt": 3080088.41,
+          "net_return_percent_of_aggregate_entry_notional": 0.004260591987358129,
+          "expectancy_usdt_per_one_paxg_trade": 0.1564123957091852,
+          "expectancy_r_multiple": 0.03076472542151085,
+          "max_drawdown_usdt_per_one_paxg_sequence": 19.329999999998563,
+          "exit_reasons": {
+            "initial_stop": 1,
+            "signal_ceased": 831,
+            "target_2r": 6,
+            "trailing_stop_gap": 1
+          }
+        }
+      },
+      "base_0.10_fee_0.05_slippage_each_side": {
+        "fee_per_side_percent": 0.1,
+        "slippage_per_side_percent": 0.05,
+        "existing_exit": {
+          "exit_rule": "existing",
+          "fee_per_side_percent": 0.1,
+          "slippage_per_side_percent": 0.05,
+          "trade_count": 839,
+          "skipped_invalid_entries": 0,
+          "unfilled_final_signals": 0,
+          "win_rate_percent": 0.3575685339690107,
+          "net_pnl_usdt_per_one_paxg_per_trade": -9109.22202437965,
+          "aggregate_entry_notional_usdt": 3080088.41,
+          "net_return_percent_of_aggregate_entry_notional": -0.29574547259114714,
+          "expectancy_usdt_per_one_paxg_trade": -10.857237216185517,
+          "expectancy_r_multiple": -6.543359432511795,
+          "max_drawdown_usdt_per_one_paxg_sequence": 9109.222024379651,
+          "exit_reasons": {
+            "signal_ceased": 832,
+            "stop": 1,
+            "target_2r": 6
+          }
+        },
+        "trailing_exit": {
+          "exit_rule": "trail_after_1r",
+          "fee_per_side_percent": 0.1,
+          "slippage_per_side_percent": 0.05,
+          "trade_count": 839,
+          "skipped_invalid_entries": 0,
+          "unfilled_final_signals": 0,
+          "win_rate_percent": 0.3575685339690107,
+          "net_pnl_usdt_per_one_paxg_per_trade": -9109.232009384648,
+          "aggregate_entry_notional_usdt": 3080088.41,
+          "net_return_percent_of_aggregate_entry_notional": -0.2957457967703157,
+          "expectancy_usdt_per_one_paxg_trade": -10.857249117264182,
+          "expectancy_r_multiple": -6.543365353446455,
+          "max_drawdown_usdt_per_one_paxg_sequence": 9109.23200938465,
+          "exit_reasons": {
+            "initial_stop": 1,
+            "signal_ceased": 831,
+            "target_2r": 6,
+            "trailing_stop_gap": 1
+          }
+        }
+      },
+      "higher_0.10_fee_0.10_slippage_each_side": {
+        "fee_per_side_percent": 0.1,
+        "slippage_per_side_percent": 0.1,
+        "existing_exit": {
+          "exit_rule": "existing",
+          "fee_per_side_percent": 0.1,
+          "slippage_per_side_percent": 0.1,
+          "trade_count": 839,
+          "skipped_invalid_entries": 0,
+          "unfilled_final_signals": 0,
+          "win_rate_percent": 0.0,
+          "net_pnl_usdt_per_one_paxg_per_trade": -12189.37598875966,
+          "aggregate_entry_notional_usdt": 3080088.41,
+          "net_return_percent_of_aggregate_entry_notional": -0.39574760091901584,
+          "expectancy_usdt_per_one_paxg_trade": -14.528457674326175,
+          "expectancy_r_multiple": -8.734736118174961,
+          "max_drawdown_usdt_per_one_paxg_sequence": 12189.37598875965,
+          "exit_reasons": {
+            "signal_ceased": 832,
+            "stop": 1,
+            "target_2r": 6
+          }
+        },
+        "trailing_exit": {
+          "exit_rule": "trail_after_1r",
+          "fee_per_side_percent": 0.1,
+          "slippage_per_side_percent": 0.1,
+          "trade_count": 839,
+          "skipped_invalid_entries": 0,
+          "unfilled_final_signals": 0,
+          "win_rate_percent": 0.0,
+          "net_pnl_usdt_per_one_paxg_per_trade": -12189.385968769662,
+          "aggregate_entry_notional_usdt": 3080088.41,
+          "net_return_percent_of_aggregate_entry_notional": -0.39574792493601385,
+          "expectancy_usdt_per_one_paxg_trade": -14.528469569451326,
+          "expectancy_r_multiple": -8.734742036147672,
+          "max_drawdown_usdt_per_one_paxg_sequence": 12189.38596876965,
+          "exit_reasons": {
+            "initial_stop": 1,
+            "signal_ceased": 831,
+            "target_2r": 6,
+            "trailing_stop_gap": 1
+          }
+        }
       }
     }
   },

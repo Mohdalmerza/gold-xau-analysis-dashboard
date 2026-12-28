@@ -5,6 +5,7 @@ const LIVE_STORAGE_KEY = "xau-dashboard-live-observations-v1";
 const MANUAL_STORAGE_KEY = "xau-dashboard-manual-observations-v1";
 const MODE_STORAGE_KEY = "xau-dashboard-mode-v1";
 const JOURNAL_STORAGE_KEY = "xau-dashboard-signal-journal-v1";
+const EXIT_RULE_STORAGE_KEY = "xau-dashboard-journal-exit-rule-v1";
 const MAX_SNAPSHOTS = 500;
 const POLL_INTERVAL_MS = 60 * 1000;
 const SAMPLE_MIN_SPACING_MS = 45 * 1000;
@@ -32,10 +33,15 @@ let journalState = SignalJournal.createState();
 let journalStorageAvailable = storageReadable;
 let journalStorageError = "";
 let journalInitialized = false;
+let selectedExitRule = "existing";
+let exitRuleSaveError = "";
 if (journalStorageAvailable) {
   try {
     const storedJournal = localStorage.getItem(JOURNAL_STORAGE_KEY);
     if (storedJournal !== null) journalState = SignalJournal.restoreState(JSON.parse(storedJournal));
+    if (localStorage.getItem(EXIT_RULE_STORAGE_KEY) === "trailing_1r") {
+      selectedExitRule = "trailing_1r";
+    }
   } catch (error) {
     journalStorageAvailable = false;
     journalStorageError = "تعذر قراءة سجل الإشارات التجريبي المحلي. امسح بيانات الموقع ثم أعد فتح الصفحة.";
@@ -69,6 +75,8 @@ const elements = {
   scenarioGrid: document.getElementById("scenarioGrid"),
   useScenarioButton: document.getElementById("useScenarioButton"),
   signalReason: document.getElementById("signalReason"),
+  exitRuleSelect: document.getElementById("exitRuleSelect"),
+  exitRuleDescription: document.getElementById("exitRuleDescription"),
   notificationButton: document.getElementById("notificationButton"),
   notificationStatus: document.getElementById("notificationStatus"),
   journalStatus: document.getElementById("journalStatus"),
@@ -350,11 +358,15 @@ function eventReason(event) {
   const direction = event.direction === "bullish" ? "صاعد" : "هابط";
   if (event.type === "entry") {
     const context = event.context;
-    return `تحقق الشرط ${direction}؛ SMA9 ${formatPrice(context.sma9)}، SMA21 ${formatPrice(context.sma21)}، RSI14 ${Number(context.rsi14).toFixed(1)}، ${context.sampleCount} ملاحظة.`;
+    const ruleLabel = context.exitRule === "trailing_1r" ? "قاعدة وقف التتبع 1R/هدف 2R" : "قاعدة الخروج الحالية";
+    return `تحقق الشرط ${direction}؛ SMA9 ${formatPrice(context.sma9)}، SMA21 ${formatPrice(context.sma21)}، RSI14 ${Number(context.rsi14).toFixed(1)}، ${context.sampleCount} ملاحظة. ${ruleLabel}.`;
   }
   const reasons = {
     invalidation: "بلغ السعر الملاحظ مستوى الإبطال/الوقف.",
     target_1r: "بلغ السعر الملاحظ الهدف الأول 1R؛ أُغلق السيناريو التجريبي.",
+    target_2r: "بلغ السعر الملاحظ الهدف الثابت 2R؛ أُغلق السيناريو التجريبي.",
+    breakeven_stop: "لامس السعر وقف التعادل بعد تفعيل 1R.",
+    trailing_stop: "لامس السعر الوقف المتحرك المحسوب من أفضل سعر ملاحظ.",
     signal_ceased: "زالت شروط الإشارة عند ملاحظة سعر حديثة."
   };
   return `${reasons[event.reason] || "انتهى السيناريو التجريبي."} اتجاه الإشارة: ${direction}.`;
@@ -375,6 +387,31 @@ function sendJournalNotification(event) {
   } catch (error) {
     elements.notificationStatus.textContent = "تعذر عرض إشعار المتصفح؛ ستظل التنبيهات داخل اللوحة.";
   }
+}
+
+function renderExitRuleDescription() {
+  const activeRule = journalState.active && journalState.active.exitRule;
+  const selection = selectedExitRule === "trailing_1r"
+    ? "الجديدة: بعد +1R يتحرك الوقف إلى التعادل ثم يتبع أفضل سعر بمسافة 1R؛ الهدف 2R."
+    : "الحالية: الخروج عند الإبطال أو الهدف الأول 1R أو زوال شرط الإشارة.";
+  const current = activeRule && activeRule !== selectedExitRule
+    ? " السيناريو المفتوح يحتفظ بقاعدته الأصلية؛ الاختيار يسري على الإشارات الجديدة."
+    : " الاختيار يسري على الإشارات الجديدة.";
+  elements.exitRuleSelect.value = selectedExitRule;
+  elements.exitRuleDescription.textContent = `${selection}${current}${exitRuleSaveError ? ` ${exitRuleSaveError}` : ""}`;
+}
+
+function changeExitRule() {
+  const value = elements.exitRuleSelect.value;
+  if (!["existing", "trailing_1r"].includes(value)) return;
+  selectedExitRule = value;
+  try {
+    localStorage.setItem(EXIT_RULE_STORAGE_KEY, selectedExitRule);
+    exitRuleSaveError = "";
+  } catch (error) {
+    exitRuleSaveError = "تعذر حفظ اختيار الخروج؛ قد يعود إلى القاعدة الحالية بعد إعادة التحميل.";
+  }
+  render();
 }
 
 function renderNotificationPermission() {
@@ -429,7 +466,7 @@ function renderJournal(now = Date.now()) {
       latest,
       analysisResult,
       now,
-      { allowProcessing, maxAgeMs: MAX_FRESH_AGE_MS }
+      { allowProcessing, maxAgeMs: MAX_FRESH_AGE_MS, exitRule: selectedExitRule }
     );
     if (result.state !== journalState) {
       journalState = result.state;
@@ -446,7 +483,9 @@ function renderJournal(now = Date.now()) {
   } else if (!fresh || !analysisResult.ready) {
     elements.journalStatus.textContent = "التتبع ينتظر بيانات كافية وحديثة؛ لا تُنشأ أحداث من سعر متأخر أو مفقود.";
   } else if (journalState.active) {
-    elements.journalStatus.textContent = "مراقبة سيناريو افتراضي نشط؛ سيُسجل الخروج عند الإبطال أو الهدف الأول أو زوال الشرط.";
+    elements.journalStatus.textContent = journalState.active.exitRule === "trailing_1r"
+      ? "مراقبة قاعدة التعادل/التتبع: تحديث الوقف من كل ملاحظة ينطبق على الملاحظة التالية، وليس على حركة سابقة بين العينات."
+      : "مراقبة قاعدة الخروج الحالية؛ سيُسجل الخروج عند الإبطال أو هدف 1R أو زوال الشرط.";
   } else {
     elements.journalStatus.textContent = "ينتظر أول انتقال جديد إلى شرط صاعد أو هابط؛ لا يعيد تنبيه الشرط نفسه.";
   }
@@ -454,9 +493,20 @@ function renderJournal(now = Date.now()) {
   if (journalState.active) {
     const active = journalState.active;
     const direction = active.direction === "bullish" ? "صاعد" : "هابط";
+    const trailing = active.exitRule === "trailing_1r";
+    const activeStop = trailing && active.trailingActive ? active.trailingStop : active.stop;
+    const target = trailing ? active.target2 : active.target1;
+    const atBreakEven = active.direction === "bullish"
+      ? activeStop <= active.entryPrice
+      : activeStop >= active.entryPrice;
+    const stopLabel = !trailing
+      ? "الإبطال"
+      : !active.trailingActive
+        ? "الوقف الابتدائي"
+        : atBreakEven ? "وقف التعادل" : "الوقف المتحرك";
     elements.journalActive.hidden = false;
     elements.journalActive.textContent =
-      `سيناريو ${direction} مفتوح للمراقبة فقط · الدخول ${formatPrice(active.entryPrice)} USD/oz عند ${formatTimestamp(active.entryAt)} · الإبطال ${formatPrice(active.stop)} · الهدف الأول 1R ${formatPrice(active.target1)}. لا توجد صفقة فعلية.`;
+      `سيناريو ${direction} مفتوح للمراقبة فقط · الدخول ${formatPrice(active.entryPrice)} USD/oz عند ${formatTimestamp(active.entryAt)} · ${stopLabel} ${formatPrice(activeStop)} · ${trailing ? "الهدف 2R" : "الهدف 1R"} ${formatPrice(target)}${trailing ? ` · أفضل سعر ${formatPrice(active.bestFavorablePrice)}${active.trailingActive ? " · التتبع مفعّل" : " · التتبع ينتظر +1R"}` : ""}. لا توجد صفقة فعلية.`;
   } else {
     elements.journalActive.hidden = true;
     elements.journalActive.textContent = "";
@@ -488,6 +538,7 @@ function renderJournal(now = Date.now()) {
       elements.journalEventsBody.append(row);
     }
   }
+  renderExitRuleDescription();
   renderNotificationPermission();
 }
 
@@ -645,6 +696,7 @@ function initialize() {
   elements.manualModeButton.addEventListener("click", () => switchMode("manual"));
   elements.addManualButton.addEventListener("click", addManualObservation);
   elements.useScenarioButton.addEventListener("click", useScenarioInCalculator);
+  elements.exitRuleSelect.addEventListener("change", changeExitRule);
   elements.notificationButton.addEventListener("click", requestBrowserNotificationPermission);
   for (const input of [elements.riskBudget, elements.calcEntry, elements.calcStop]) {
     input.addEventListener("input", () => {

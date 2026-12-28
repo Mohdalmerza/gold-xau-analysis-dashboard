@@ -157,6 +157,10 @@ td:nth-child(2) { direction: ltr; text-align: right; }
 .journal-panel { margin-top: 14px; padding: 19px; }
 .journal-intro, .journal-status, .notification-status, .journal-notice, .journal-active { color: var(--muted); font-size: 10px; line-height: 1.75; }
 .journal-intro { margin: 12px 0; }
+.exit-rule-controls { display: grid; grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.2fr); align-items: end; gap: 12px; margin: 12px 0; }
+.exit-rule-controls label { display: grid; gap: 6px; color: var(--muted); font-size: 10px; }
+.exit-rule-controls select { min-width: 0; min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-soft); color: var(--text); }
+.exit-rule-description { margin: 0; color: var(--gold); font-size: 10px; line-height: 1.7; }
 .journal-status { margin: 0 0 9px; }
 .journal-active { margin: 0 0 10px; padding: 10px 12px; border: 1px solid rgba(228, 184, 92, 0.25); border-radius: 9px; background: var(--gold-soft); color: var(--gold); }
 .notification-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 9px 13px; margin: 9px 0; }
@@ -174,11 +178,14 @@ td:nth-child(2) { direction: ltr; text-align: right; }
 .backtest-intro, .backtest-footnote { color: var(--muted); font-size: 10px; line-height: 1.75; }
 .backtest-intro { margin: 12px 0; }
 .backtest-intro strong { color: var(--text); direction: ltr; unicode-bidi: isolate; }
-.backtest-table { min-width: 930px; }
+.backtest-table { min-width: 1260px; }
 .backtest-table th, .backtest-table td { font-size: 9px; }
 .backtest-table td:not(:first-child) { direction: ltr; text-align: right; white-space: nowrap; }
+.backtest-table td:nth-child(2) { min-width: 220px; direction: rtl; text-align: right; white-space: normal; }
 .backtest-table .positive-result { color: var(--green); font-weight: 800; }
 .backtest-table .negative-result { color: var(--red); font-weight: 800; }
+.backtest-finding { margin: 12px 0 0; padding: 10px 12px; border: 1px solid rgba(255, 130, 140, 0.26); border-radius: 9px; background: var(--red-soft); color: var(--text); font-size: 10px; line-height: 1.7; }
+.backtest-finding strong { color: var(--red); }
 .backtest-footnote { margin: 9px 0 0; }
 .backtest-method { margin-top: 13px; }
 .backtest-method a { color: var(--gold); }
@@ -207,6 +214,7 @@ footer { display: flex; justify-content: space-between; gap: 10px; padding: 15px
   .quote-meta small { grid-column: 1 / -1; }
   .manual-panel { grid-template-columns: 1fr 1fr; }
   .manual-panel .button { grid-column: 1 / -1; }
+  .exit-rule-controls { grid-template-columns: 1fr; }
   .panel-heading { align-items: flex-start; flex-direction: column; }
   .mode-toggle { width: 100%; }
   .mode-button { flex: 1; }

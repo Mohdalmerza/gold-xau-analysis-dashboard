@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproducible, public-data PAXGUSDT proxy test for the approved long-only rules."""
+"""Reproducible, public-data PAXGUSDT proxy test comparing two long-only exits."""
 
 import argparse
 import json
@@ -158,7 +158,50 @@ def timestamp_text(timestamp_ms):
     return datetime.fromtimestamp(timestamp_ms / 1000, timezone.utc).isoformat().replace("+00:00", "Z")
 
 
-def simulate(bars, start_index, end_index, fee_per_side, slippage_per_side):
+def update_trailing_stop(position, bar_high, bar_low):
+    """Update a completed-bar trailing stop; callers use it for the next bar."""
+    entry = position["entry_reference"]
+    risk = position["risk_distance"]
+    if position["direction"] == "long":
+        position["best_favorable_price"] = max(position["best_favorable_price"], bar_high)
+        if position["best_favorable_price"] >= entry + risk:
+            position["trailing_active"] = True
+            position["stop"] = max(
+                position["stop"],
+                entry,
+                position["best_favorable_price"] - risk,
+            )
+    elif position["direction"] == "short":
+        position["best_favorable_price"] = min(position["best_favorable_price"], bar_low)
+        if position["best_favorable_price"] <= entry - risk:
+            position["trailing_active"] = True
+            position["stop"] = min(
+                position["stop"],
+                entry,
+                position["best_favorable_price"] + risk,
+            )
+    else:
+        raise ValueError(f"Unknown position direction: {position['direction']}")
+    return position["stop"]
+
+
+def stop_exit_reason(position, exit_rule, gap=False):
+    if exit_rule == "existing":
+        return "stop_gap" if gap else "stop"
+    if not position["trailing_active"]:
+        reason = "initial_stop"
+    elif position["direction"] == "long" and position["stop"] <= position["entry_reference"]:
+        reason = "breakeven_stop"
+    elif position["direction"] == "short" and position["stop"] >= position["entry_reference"]:
+        reason = "breakeven_stop"
+    else:
+        reason = "trailing_stop"
+    return f"{reason}_gap" if gap else reason
+
+
+def simulate(bars, start_index, end_index, fee_per_side, slippage_per_side, exit_rule="existing"):
+    if exit_rule not in ("existing", "trail_after_1r"):
+        raise ValueError(f"Unknown exit rule: {exit_rule}")
     trade_refs = []
     skipped_entries = 0
     unfilled_signals = 0
@@ -182,11 +225,15 @@ def simulate(bars, start_index, end_index, fee_per_side, slippage_per_side):
             "exit_bar_close_utc": timestamp_text(bars[exit_index]["close_ms"]),
             "entry_reference": position["entry_reference"],
             "entry_fill": entry_fill,
+            "initial_stop": position["initial_stop"],
             "stop": position["stop"],
             "target_2r": position["target"],
             "exit_reference": exit_reference,
             "exit_fill": exit_fill,
             "exit_reason": reason,
+            "exit_rule": exit_rule,
+            "trailing_active": position["trailing_active"],
+            "best_favorable_price": position["best_favorable_price"],
             "gross_pnl_usdt_per_paxg": exit_reference - position["entry_reference"],
             "fees_usdt_per_paxg": entry_fee + exit_fee,
             "net_pnl_usdt_per_paxg": net_pnl,
@@ -210,10 +257,14 @@ def simulate(bars, start_index, end_index, fee_per_side, slippage_per_side):
                 position = {
                     "signal_ms": pending["signal_ms"],
                     "entry_index": index,
+                    "direction": "long",
                     "entry_reference": entry_reference,
+                    "initial_stop": stop,
                     "stop": stop,
                     "risk_distance": risk_distance,
                     "target": entry_reference + 2 * risk_distance,
+                    "best_favorable_price": entry_reference,
+                    "trailing_active": False,
                 }
             pending = None
 
@@ -221,15 +272,17 @@ def simulate(bars, start_index, end_index, fee_per_side, slippage_per_side):
             stop_hit = bar["low"] <= position["stop"]
             target_hit = bar["high"] >= position["target"]
             if bar["open"] <= position["stop"]:
-                close_position(bar["open"], index, "stop_gap")
+                close_position(bar["open"], index, stop_exit_reason(position, exit_rule, gap=True))
             elif stop_hit and target_hit:
                 close_position(position["stop"], index, "stop_both_touched")
             elif stop_hit:
-                close_position(position["stop"], index, "stop")
+                close_position(position["stop"], index, stop_exit_reason(position, exit_rule))
             elif target_hit:
                 close_position(position["target"], index, "target_2r")
             elif not signal_now:
                 close_position(bar["close"], index, "signal_ceased")
+            elif exit_rule == "trail_after_1r":
+                update_trailing_stop(position, bar["high"], bar["low"])
 
         if signal_now and not prior_signal and position is None and pending is None:
             if index + 1 < end_index:
@@ -264,6 +317,7 @@ def simulate(bars, start_index, end_index, fee_per_side, slippage_per_side):
     entry_notional = sum(trade["entry_reference"] for trade in trade_refs)
     net_r_total = sum(trade["net_r_multiple"] for trade in trade_refs)
     return {
+        "exit_rule": exit_rule,
         "fee_per_side_percent": fee_per_side * 100,
         "slippage_per_side_percent": slippage_per_side * 100,
         "trade_count": trade_count,
@@ -316,11 +370,27 @@ def run(days, end_utc):
         {"name": "higher_0.10_fee_0.10_slippage_each_side", "fee": 0.001, "slippage": 0.001},
     ]
     scenario_results = {}
+    comparison_results = {}
     for scenario in scenarios:
-        scenario_results[scenario["name"]] = simulate(
+        existing = simulate(
             bars, test_start_index, test_end_index, scenario["fee"], scenario["slippage"]
         )
-        if scenario_results[scenario["name"]]["trade_count"] > signal_episodes:
+        trailing = simulate(
+            bars,
+            test_start_index,
+            test_end_index,
+            scenario["fee"],
+            scenario["slippage"],
+            exit_rule="trail_after_1r",
+        )
+        scenario_results[scenario["name"]] = existing
+        comparison_results[scenario["name"]] = {
+            "fee_per_side_percent": scenario["fee"] * 100,
+            "slippage_per_side_percent": scenario["slippage"] * 100,
+            "existing_exit": existing,
+            "trailing_exit": trailing,
+        }
+        if existing["trade_count"] > signal_episodes or trailing["trade_count"] > signal_episodes:
             raise RuntimeError("Trade count exceeded bullish signal episodes; event gating is inconsistent")
 
     return {
@@ -349,7 +419,10 @@ def run(days, end_utc):
             "entry": "next complete candle open after a false-to-true bullish transition",
             "stop": "lowest low of the 14 candles preceding the signal candle",
             "target": "2R, where 1R = next-candle-open entry reference minus prior-14-candle low",
-            "exit": "stop/target intrabar; otherwise close when bullish condition ceases; force close any remaining position at final complete close",
+            "existing_exit": "initial stop or fixed 2R target intrabar; otherwise close when the bullish signal ceases; force close at final complete close",
+            "trailing_exit": "same entries and 2R target; after a completed candle first reaches +1R, move stop to breakeven and trail at best favorable price minus 1R; the updated stop applies from the next candle; signal-cease remains an exit",
+            "trailing_exit_no_lookahead": "stop updates use only the completed candle high; a new stop is not tested against that same candle's low",
+            "exit_precedence": "gap/stop first; if stop and 2R target are both touched in one candle, stop first; target next; signal-cease at close only if neither price exit occurred",
             "same_candle_stop_and_target": "stop first",
             "signal_reentry": "one entry per bullish episode; no re-entry until the signal has ceased and reappears",
             "invalid_entry": "skip if next open is at or below the stop",
@@ -361,6 +434,14 @@ def run(days, end_utc):
             "cost_scenarios": "frictionless reference; 0.10% fee + 0.05% adverse slippage per side; 0.10% fee + 0.10% adverse slippage per side",
         },
         "scenarios": scenario_results,
+        "exit_rule_comparison": {
+            "entry_rule_unchanged": True,
+            "existing_rule": "initial stop + fixed 2R target + signal-cease exit",
+            "new_rule": "after +1R, breakeven then 1R trailing stop + fixed 2R target + signal-cease exit",
+            "trailing_stop_effective_from": "the candle after the completed candle that raises the stop",
+            "same_candle_stop_and_target": "stop first",
+            "cost_scenarios": comparison_results,
+        },
         "interpretation_limits": [
             "PAXGUSDT is a tokenized-gold/USDT exchange proxy, not XAU/USD spot and not Exness prices.",
             "The live dashboard consumes local point-price observations; this test approximates those with completed one-minute candle closes.",
@@ -386,7 +467,10 @@ def main():
         return 2
     if not args.include_trades:
         for scenario in result["scenarios"].values():
-            del scenario["trades"]
+            scenario.pop("trades", None)
+        for scenario in result["exit_rule_comparison"]["cost_scenarios"].values():
+            scenario["existing_exit"].pop("trades", None)
+            scenario["trailing_exit"].pop("trades", None)
     print(json.dumps(result, indent=2, ensure_ascii=False))
     return 0
 
