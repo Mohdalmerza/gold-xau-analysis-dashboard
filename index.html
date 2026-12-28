@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#10141c">
+  <title>ميزان الذهب | XAU/USD</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="ميزان الذهب">
+        <span class="brand-mark" aria-hidden="true">Au</span>
+        <span><strong>ميزان الذهب</strong><small>لوحة تحليل تعليمية</small></span>
+      </a>
+      <div class="topbar-note"><span class="live-dot" id="statusDot"></span><span id="sourceStatus">جارٍ الاتصال بمصدر السعر…</span></div>
+    </header>
+
+    <main>
+      <section class="intro">
+        <div>
+          <p class="eyebrow">السوق الفوري · XAU/USD</p>
+          <h1>الذهب مقابل الدولار</h1>
+          <p class="intro-copy">سعر استرشادي للأونصة الترويسية، مع شروط فنية قابلة للفحص لا توصيات شخصية.</p>
+        </div>
+        <button class="button button-primary" id="refreshButton" type="button">تحديث السعر <span aria-hidden="true">↻</span></button>
+      </section>
+
+      <section class="quote-card" aria-label="السعر الحالي">
+        <div class="quote-label-row">
+          <span class="eyebrow">السعر الاسترشادي</span>
+          <span class="freshness fresh" id="freshnessBadge">بانتظار البيانات</span>
+        </div>
+        <div class="quote-main">
+          <div class="price-block"><strong id="spotPrice">—</strong><span>USD / أونصة ترويسية</span></div>
+          <div class="quote-meta">
+            <span>آخر تحديث لدى المصدر</span>
+            <strong id="quoteTimestamp">—</strong>
+            <small id="quoteAge">—</small>
+          </div>
+        </div>
+        <div class="source-row">
+          <span>المصدر: <a href="https://api.gold-api.com/price/XAU" target="_blank" rel="noopener noreferrer">Gold-API · XAU</a></span>
+          <span id="quoteError" class="inline-error" role="status"></span>
+        </div>
+      </section>
+
+      <section class="mode-panel panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">طريقة إدخال السعر</p><h2>اختر مصدر الملاحظات</h2></div>
+          <div class="mode-toggle" role="group" aria-label="مصدر السعر">
+            <button type="button" class="mode-button active" id="liveModeButton" aria-pressed="true">سعر عام مباشر</button>
+            <button type="button" class="mode-button" id="manualModeButton" aria-pressed="false">إدخال يدوي</button>
+          </div>
+        </div>
+        <p class="source-caveat">Gold-API يعرض سعرًا استرشاديًا، لا سعر وسيط تداول أو شموع تاريخية. لا يحتوي هذا التطبيق على وصول لحساب أو وسيط.</p>
+        <div id="manualPanel" class="manual-panel" hidden>
+          <label>السعر الملاحظ (USD/oz)<input id="manualPrice" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="مثال: 2,350.00"></label>
+          <label>وقت الملاحظة<input id="manualTime" type="datetime-local"></label>
+          <button class="button button-secondary" id="addManualButton" type="button">حفظ ملاحظة سعر</button>
+          <p class="manual-help">أدخل سعرًا قرأته بنفسك من مصدر تثق به. يُوسم كسعر يدوي ولا يُخلط مع سجل Gold-API. أضف ملاحظات متباعدة دقيقةً على الأقل لبناء سجل محلي؛ لا تُنشأ بيانات تاريخية تلقائيًا.</p>
+        </div>
+      </section>
+
+      <section class="analysis-grid">
+        <article class="panel signal-panel" aria-labelledby="signalTitle">
+          <div class="panel-heading">
+            <div><p class="eyebrow">شرط فني تعليمي</p><h2 id="signalTitle">التحليل · إطار ملاحظات الدقيقة</h2></div>
+            <span class="signal-badge wait" id="signalBadge">انتظار</span>
+          </div>
+          <p class="signal-summary" id="signalSummary">تُجمع ملاحظات سعر حقيقية في هذا المتصفح. يلزم 21 ملاحظة حديثة على الأقل قبل حساب المؤشرات.</p>
+          <div class="indicator-grid">
+            <div><span>SMA 9</span><strong id="sma9Value">—</strong></div>
+            <div><span>SMA 21</span><strong id="sma21Value">—</strong></div>
+            <div><span>RSI 14</span><strong id="rsiValue">—</strong></div>
+            <div><span>مدى آخر 14 ملاحظة</span><strong id="rangeValue">—</strong></div>
+          </div>
+          <div class="scenario-grid" id="scenarioGrid">
+            <div><span>دخول افتراضي</span><strong>—</strong></div>
+            <div><span>إبطال الشرط</span><strong>—</strong></div>
+            <div><span>هدف توضيحي 1R</span><strong>—</strong></div>
+            <div><span>هدف توضيحي 2R</span><strong>—</strong></div>
+          </div>
+          <button class="text-button" id="useScenarioButton" type="button" disabled>نقل أسعار السيناريو إلى الحاسبة</button>
+          <p class="signal-reason" id="signalReason">لا توجد إشارة مؤكدة الآن. «انتظار» هو الناتج المقصود عند نقص البيانات أو غياب الشروط.</p>
+          <details class="rules-details">
+            <summary>قواعد الحساب ومتى تظهر حالة الانتظار</summary>
+            <ul>
+              <li>هذا المصدر يوفر نقطة سعر وتوقيت تحديث فقط، ولا يوفر شموع OHLC؛ لذلك لا ندّعي تحليل شموع أو حجم تداول.</li>
+              <li>تُحسب SMA9 وSMA21 من آخر 9 و21 ملاحظة محلية متتابعة، وتُحسب RSI14 بمتوسط بسيط للمكاسب والخسائر على آخر 14 تغيرًا؛ ليست طريقة Wilder.</li>
+              <li>شرط صاعد: السعر أعلى من أعلى 20 ملاحظة سابقة، SMA9 &gt; SMA21، وRSI14 من 50 إلى أقل من 70.</li>
+              <li>شرط هابط: السعر أدنى من أدنى 20 ملاحظة سابقة، SMA9 &lt; SMA21، وRSI14 من 30 إلى أقل من 50. خلاف ذلك «انتظار».</li>
+              <li>الملاحظات تُجمع فقط أثناء فتح التطبيق، كل دقيقة تقريبًا، وتُحفظ محليًا. أقل من 21 ملاحظة، مصدر متأخر، بيانات مفقودة، أو فجوة طويلة = انتظار.</li>
+              <li>الدخول الافتراضي هو السعر المرصود عند تحقق الشرط؛ الإبطال هو قاع/قمة آخر 14 ملاحظة. الهدفان حساب توضيحي لمسافة الخطر (1R و2R)، لا توقعات سعرية.</li>
+            </ul>
+          </details>
+        </article>
+
+        <aside class="panel risk-panel">
+          <div class="panel-heading"><div><p class="eyebrow">حساب افتراضي فقط</p><h2>حجم مخاطرة توضيحي</h2></div></div>
+          <p>أدخل حد خسارة افتراضيًا بالدولار وسعرَي دخول/إبطال من سيناريو تختاره. لا يرسل التطبيق أوامر ولا يفترض رافعة.</p>
+          <div class="calculator-fields">
+            <label>حد الخسارة الافتراضي (USD)<input id="riskBudget" type="number" min="0.01" step="0.01" value="25"></label>
+            <label>سعر دخول افتراضي<input id="calcEntry" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="أدخل السعر"></label>
+            <label>سعر إبطال افتراضي<input id="calcStop" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="أدخل السعر"></label>
+          </div>
+          <div class="calc-result" aria-live="polite">
+            <span>كمية افتراضية لا تتجاوز حد الخسارة النظري</span>
+            <strong id="positionSize">—</strong>
+            <small id="positionNotional">أدخل دخولًا وإبطالًا صالحين لحساب الحجم.</small>
+          </div>
+          <p class="calculator-note" id="calcNote">الحساب = حد الخسارة ÷ فرق الدخول والإبطال، بوحدة أونصة. لا يشمل فروق الأسعار أو الرسوم أو مخاطر فجوات الأسعار أو متطلبات الهامش، وليس اقتراحًا لحجم صفقة.</p>
+        </aside>
+      </section>
+
+      <section class="panel observations-panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">سجل محلي</p><h2>الملاحظات المستخدمة للحساب</h2></div>
+          <span class="record-count" id="recordCount">0 / 21</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>وقت الملاحظة</th><th>السعر (USD/oz)</th><th>النوع</th><th>العمر</th></tr></thead>
+            <tbody id="observationsBody"><tr><td colspan="4">لا توجد ملاحظات بعد.</td></tr></tbody>
+          </table>
+        </div>
+        <p class="storage-note">السجل محفوظ في localStorage على هذا المتصفح والجهاز فقط؛ لا تتم مزامنته أو إرساله لأي خادم. احذف بيانات الموقع من المتصفح لمسح السجل.</p>
+      </section>
+
+      <section class="panel journal-panel" aria-labelledby="journalTitle">
+        <div class="panel-heading">
+          <div><p class="eyebrow">سجل محاكاة تعليمي</p><h2 id="journalTitle">أوقات الدخول والخروج الافتراضية</h2></div>
+          <span class="proxy-badge">لا صفقة فعلية</span>
+        </div>
+        <p class="journal-intro">يسجل أول انتقال جديد إلى شرط صاعد/هابط مع وقت الرصد المحلي والسعر وقيم المؤشرات. ينتهي السيناريو الافتراضي عند بلوغ الإبطال، أو الهدف الأول 1R، أو زوال الشرط. السعر المسجل هو الملاحظة التي اكتشفت الحدث، وليس سعر تنفيذ مفترض. تُستخدم عينات السعر النقطية فقط، وليست شموعًا؛ يجب أن تبقى الصفحة والجهاز نشطين لرصد التغيرات.</p>
+        <p id="journalStatus" class="journal-status" role="status">بانتظار بيانات حديثة.</p>
+        <p id="journalActive" class="journal-active" hidden></p>
+        <div class="notification-controls">
+          <button class="button button-secondary" id="notificationButton" type="button">تفعيل إشعارات المتصفح</button>
+          <span id="notificationStatus" class="notification-status">لا يُطلب الإذن إلا بعد الضغط على الزر.</span>
+        </div>
+        <p id="journalNotice" class="journal-notice" role="status" aria-live="polite">ستظهر التنبيهات هنا حتى عند رفض إشعارات المتصفح أو عدم دعمها.</p>
+        <div class="table-wrap">
+          <table class="journal-table">
+            <thead><tr><th>الوقت المحلي للرصد</th><th>الحدث</th><th>السعر الملاحظ</th><th>السبب وسياق القاعدة</th></tr></thead>
+            <tbody id="journalEventsBody"><tr><td colspan="4">لا توجد أحداث مسجلة بعد.</td></tr></tbody>
+          </table>
+        </div>
+        <p class="storage-note">الأحداث والسيناريو المفتوح محفوظان محليًا في هذا المتصفح فقط. تتوقف المتابعة عند إغلاق الصفحة أو تعطل الشبكة/تأخر السعر؛ لا تُستنتج أحداث خلال فترة الانقطاع ولا تُستعاد من شموع تاريخية.</p>
+      </section>
+
+      <section class="panel backtest-panel" aria-labelledby="backtestTitle">
+        <div class="panel-heading">
+          <div><p class="eyebrow">اختبار تاريخي تجريبي · آخر 30 يومًا</p><h2 id="backtestTitle">Binance PAXGUSDT · شموع دقيقة</h2></div>
+          <span class="proxy-badge">وكيل ذهب رقمي / USDT</span>
+        </div>
+        <p class="backtest-intro">هذا اختبار عام لرمز PAXGUSDT المتداول على Binance، وهو وكيل ذهبي مسعّر بـUSDT؛ ليس XAU/USD الفوري ولا بيانات Exness. اكتمل تنزيل 43,200 شمعة اختبار 1m و20 شمعة تمهيدية، دون شموع مفقودة. الفترة: <strong>2026-11-28 21:24 UTC</strong> إلى <strong>2026-12-28 21:24 UTC</strong> (النهاية حصرية؛ آخر إغلاق مستخدم 21:23:59.999 UTC).</p>
+        <div class="table-wrap">
+          <table class="backtest-table">
+            <thead><tr><th>افتراض التكلفة لكل جهة</th><th>الصفقات</th><th>الرابحة بعد التكلفة</th><th>صافي P&amp;L</th><th>العائد المرجح*</th><th>التوقع لكل صفقة</th><th>أقصى تراجع*</th></tr></thead>
+            <tbody>
+              <tr><td>مرجع بلا رسوم أو انزلاق</td><td>839</td><td>41.12% (345)</td><td class="positive-result">+131.24 USDT</td><td>+0.0043%</td><td>+0.16 USDT · +0.03R</td><td>19.33 USDT</td></tr>
+              <tr><td>رسم 0.10% + انزلاق 0.05%</td><td>839</td><td>0.36% (3)</td><td class="negative-result">−9,109.22 USDT</td><td>−0.2957%</td><td>−10.86 USDT · −6.54R</td><td>9,109.22 USDT</td></tr>
+              <tr><td>رسم 0.10% + انزلاق 0.10%</td><td>839</td><td>0.00% (0)</td><td class="negative-result">−12,189.38 USDT</td><td>−0.3957%</td><td>−14.53 USDT · −8.73R</td><td>12,189.38 USDT</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="backtest-footnote">* كل صفقة مُطبّعة إلى 1 PAXG؛ صافي P&amp;L يجمع وحدات صفقة واحدة متتابعة، والعائد المرجح هو مجموع P&amp;L ÷ مجموع قيم الدخول، وليس عائد حساب أو محفظة مركبة. أقصى التراجع بالدولار من قمة لقاع منحنى P&amp;L المُطبّع، مع تقييم المراكز المفتوحة عند إغلاق الشمعة واحتساب تكلفة الخروج المفترضة؛ ليس نسبة تراجع حساب. التوقع متوسط صافي P&amp;L لكل صفقة.</p>
+        <details class="rules-details backtest-method">
+          <summary>مصدر البيانات، التنفيذ والقيود</summary>
+          <ul>
+            <li>المصدر: <a href="https://api.binance.com/api/v3/klines?symbol=PAXGUSDT&amp;interval=1m&amp;limit=2" target="_blank" rel="noopener noreferrer">Binance Spot Market Data · PAXGUSDT klines</a>؛ طلبات عامة GET فقط، دون مفاتيح. تُستخدم شموع 1m المكتملة بتوقيت UTC، وتُوقف العملية إذا وُجدت فجوة أو قيمة OHLC غير صالحة؛ لم تُكتشف فجوات في هذه العينة.</li>
+            <li>الإشارة الصاعدة من الإغلاق: أعلى من أعلى 20 إغلاقًا سابقًا، SMA9 &gt; SMA21، وRSI14 البسيط من 50 إلى أقل من 70. هذا يطابق شروط الإشارة السعرية في اللوحة بتقريب الملاحظات المحلية إلى إغلاقات 1m لرمز PAXGUSDT؛ ليس تحققًا على XAU/USD.</li>
+            <li>دخول عند افتتاح الشمعة التالية بعد انتقال الشرط من غير متحقق إلى متحقق؛ صفقة واحدة لكل موجة إشارة، ولا إعادة دخول حتى زوالها وظهورها مجددًا. وقف الخسارة أدنى قاع 14 شمعة السابقة للشمعة المُشيرة، والهدف 2R محسوبًا من افتتاح الدخول المرجعي؛ يُهمل الدخول إذا كان افتتاح الشمعة التالية عند الوقف أو دونه. تُغلق الصفقة عند الوقف/الهدف، أو عند زوال شرط الصعود عند الإغلاق؛ ويُغلق أي مركز باقٍ عند آخر إغلاق كامل في النافذة.</li>
+            <li>تُفحص القمم والقيعان داخل الشمعة؛ إذا لُمس الوقف والهدف في شمعة واحدة يُحسب الوقف أولًا. فجوة افتتاح تحت الوقف تُنفّذ افتراضيًا عند الافتتاح. رسوم 0.10% لكل جهة افتراض وليست رسوم حساب المستخدم. لا يتوفر سجل bid/ask تاريخي؛ انزلاق معاكس 0.05% أو 0.10% لكل جهة يُستخدم بدلًا من قياس مستقل للسبريد والتنفيذ. المرجع الخالي من التكاليف للمقارنة فقط.</li>
+            <li>يستخدم الاختبار قاع الشموع لوقف الخسارة وفق البروتوكول المعتمد؛ مستوى الإبطال الظاهر في اللوحة الحية مشتق من ملاحظات سعر نقطية، لذلك لا يطابق هذا الوقف تمامًا. PAXGUSDT قد يختلف عن XAU/USD ويتضمن مخاطر الرمز وUSDT والمنصة. ليست النتائج تنبؤًا ولا تضمن الربح.</li>
+          </ul>
+        </details>
+      </section>
+
+      <section class="risk-banner">
+        <strong>تنبيه مخاطر</strong>
+        <p>هذا المحتوى تعليمي، وليس نصيحة استثمارية أو توصية شخصية. الذهب قد يتحرك بسرعة، وقد تخسر رأس مالك. لا توجد نسبة نجاح مثبتة أو ضمان للربح. الأسعار الاسترشادية قد تختلف عن أسعار وسيطك وقد تتأخر. السيناريو الافتراضي لا يثبت أن التداول مناسب أو آمن.</p>
+      </section>
+    </main>
+    <footer><span>لا حساب تداول · لا مفاتيح · لا تنفيذ أوامر</span><span id="lastChecked">—</span></footer>
+  </div>
+  <script src="signal-journal.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+{
+  "instrument": "PAXGUSDT",
+  "instrument_label": "Binance-listed tokenized-gold / USDT proxy; not XAU/USD and not Exness",
+  "source": "https://api.binance.com/api/v3/klines",
+  "source_data_endpoint": "https://api.binance.com/api/v3/klines?symbol=PAXGUSDT&interval=1m",
+  "timezone": "UTC",
+  "candle_interval": "1 minute",
+  "requested_test_start_utc": "2026-11-28T21:24:00Z",
+  "requested_test_end_exclusive_utc": "2026-12-28T21:24:00Z",
+  "first_test_candle_open_utc": "2026-11-28T21:24:00Z",
+  "last_test_candle_close_utc": "2026-12-28T21:23:59.999000Z",
+  "warmup_bars": 20,
+  "test_candles": 43200,
+  "downloaded_candles_including_warmup": 43220,
+  "download_pages": 44,
+  "raw_rows_received": 43220,
+  "missing_candles": 0,
+  "bullish_signal_candles": 1200,
+  "bullish_signal_episodes": 839,
+  "position_unit": "1 PAXG per sequential trade; no account return or leverage inferred",
+  "strategy_protocol": {
+    "signal_input": "completed one-minute close prices",
+    "bullish_signal": "close > max previous 20 closes; SMA9 > SMA21; simple-average RSI14 in [50,70)",
+    "entry": "next complete candle open after a false-to-true bullish transition",
+    "stop": "lowest low of the 14 candles preceding the signal candle",
+    "target": "2R, where 1R = next-candle-open entry reference minus prior-14-candle low",
+    "exit": "stop/target intrabar; otherwise close when bullish condition ceases; force close any remaining position at final complete close",
+    "same_candle_stop_and_target": "stop first",
+    "signal_reentry": "one entry per bullish episode; no re-entry until the signal has ceased and reappears",
+    "invalid_entry": "skip if next open is at or below the stop",
+    "ohlc_fills": "gap through stop exits at candle open; target/stop touch fills at its level; signal-cease exits at candle close"
+  },
+  "cost_model": {
+    "commission": "assumed 0.10% of filled notional per side; not an account-specific Binance fee quote",
+    "spread_slippage": "no historical bid/ask series; modeled as adverse slippage per side, used as combined spread/execution-cost proxy",
+    "cost_scenarios": "frictionless reference; 0.10% fee + 0.05% adverse slippage per side; 0.10% fee + 0.10% adverse slippage per side"
+  },
+  "scenarios": {
+    "frictionless_reference": {
+      "fee_per_side_percent": 0.0,
+      "slippage_per_side_percent": 0.0,
+      "trade_count": 839,
+      "skipped_invalid_entries": 0,
+      "unfilled_final_signals": 0,
+      "win_rate_percent": 41.12038140643623,
+      "net_pnl_usdt_per_one_paxg_per_trade": 131.2400000000066,
+      "aggregate_entry_notional_usdt": 3080088.41,
+      "net_return_percent_of_aggregate_entry_notional": 0.004260916653363421,
+      "expectancy_usdt_per_one_paxg_trade": 0.15642431466031775,
+      "expectancy_r_multiple": 0.030770655247944964,
+      "max_drawdown_usdt_per_one_paxg_sequence": 19.329999999998563,
+      "exit_reasons": {
+        "signal_ceased": 832,
+        "stop": 1,
+        "target_2r": 6
+      }
+    },
+    "base_0.10_fee_0.05_slippage_each_side": {
+      "fee_per_side_percent": 0.1,
+      "slippage_per_side_percent": 0.05,
+      "trade_count": 839,
+      "skipped_invalid_entries": 0,
+      "unfilled_final_signals": 0,
+      "win_rate_percent": 0.3575685339690107,
+      "net_pnl_usdt_per_one_paxg_per_trade": -9109.22202437965,
+      "aggregate_entry_notional_usdt": 3080088.41,
+      "net_return_percent_of_aggregate_entry_notional": -0.29574547259114714,
+      "expectancy_usdt_per_one_paxg_trade": -10.857237216185517,
+      "expectancy_r_multiple": -6.543359432511795,
+      "max_drawdown_usdt_per_one_paxg_sequence": 9109.222024379651,
+      "exit_reasons": {
+        "signal_ceased": 832,
+        "stop": 1,
+        "target_2r": 6
+      }
+    },
+    "higher_0.10_fee_0.10_slippage_each_side": {
+      "fee_per_side_percent": 0.1,
+      "slippage_per_side_percent": 0.1,
+      "trade_count": 839,
+      "skipped_invalid_entries": 0,
+      "unfilled_final_signals": 0,
+      "win_rate_percent": 0.0,
+      "net_pnl_usdt_per_one_paxg_per_trade": -12189.37598875966,
+      "aggregate_entry_notional_usdt": 3080088.41,
+      "net_return_percent_of_aggregate_entry_notional": -0.39574760091901584,
+      "expectancy_usdt_per_one_paxg_trade": -14.528457674326175,
+      "expectancy_r_multiple": -8.734736118174961,
+      "max_drawdown_usdt_per_one_paxg_sequence": 12189.37598875965,
+      "exit_reasons": {
+        "signal_ceased": 832,
+        "stop": 1,
+        "target_2r": 6
+      }
+    }
+  },
+  "interpretation_limits": [
+    "PAXGUSDT is a tokenized-gold/USDT exchange proxy, not XAU/USD spot and not Exness prices.",
+    "The live dashboard consumes local point-price observations; this test approximates those with completed one-minute candle closes.",
+    "The dashboard's displayed illustrative stop uses recent observation closes; this approved test protocol instead uses the prior 14 candle lows.",
+    "One PAXG per sequential trade is a unit normalization; no account balance, compounding, margin, or leverage is modeled.",
+    "The test is historical and does not establish predictive power or future profitability."
+  ]
+}
