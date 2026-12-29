@@ -119,15 +119,7 @@
           <span class="proxy-badge">لا صفقة فعلية</span>
         </div>
         <p class="journal-intro">عرض سجل الأحداث الافتراضي محفوظ لهذا الإصدار فقط. إنشاء تنبيهات دخول/خروج جديدة موقوف حاليًا: المصدر المتاح سعر نقطي بلا OHLC، وشرط العينة ليس إشارة شموع. قواعد الخروج أدناه للمقارنة التعليمية فقط؛ لا تُستخدم إلا في الاختبار التاريخي أو سجل أحداث قائم ولا توجد صفقات فعلية.</p>
-        <div class="exit-rule-controls">
-          <label for="exitRuleSelect">قاعدة الخروج للمحاكاة المستقبلية
-            <select id="exitRuleSelect">
-              <option value="existing">الحالية · الإبطال أو هدف 1R أو زوال الإشارة</option>
-              <option value="trailing_1r">الجديدة · التعادل بعد 1R، تتبع 1R، هدف 2R</option>
-            </select>
-          </label>
-          <p id="exitRuleDescription" class="exit-rule-description"></p>
-        </div>
+        <p id="exitRuleDescription" class="exit-rule-description">اختبار CSV يعرض جنبًا إلى جنب الوقف الابتدائي مع هدف 2R، والوقف المتحرك بعد +1R مع هدف 2R. لا تُستخدم القواعد لتوليد تنبيهات مباشرة.</p>
         <p id="journalStatus" class="journal-status" role="status">بانتظار بيانات حديثة.</p>
         <p id="journalActive" class="journal-active" hidden></p>
         <div class="notification-controls">

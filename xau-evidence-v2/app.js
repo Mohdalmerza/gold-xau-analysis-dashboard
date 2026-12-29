@@ -5,7 +5,6 @@ const LIVE_STORAGE_KEY = "xau-dashboard-live-observations-evidence-v2";
 const MANUAL_STORAGE_KEY = "xau-dashboard-manual-observations-evidence-v2";
 const MODE_STORAGE_KEY = "xau-dashboard-mode-evidence-v2";
 const JOURNAL_STORAGE_KEY = "xau-dashboard-signal-journal-evidence-v2";
-const EXIT_RULE_STORAGE_KEY = "xau-dashboard-journal-exit-rule-evidence-v2";
 const CANDLE_DATA_FOR_LIVE_ALERTS = false;
 const MAX_SNAPSHOTS = 500;
 const POLL_INTERVAL_MS = 60 * 1000;
@@ -34,15 +33,10 @@ let journalState = SignalJournal.createState();
 let journalStorageAvailable = storageReadable;
 let journalStorageError = "";
 let journalInitialized = false;
-let selectedExitRule = "existing";
-let exitRuleSaveError = "";
 if (journalStorageAvailable) {
   try {
     const storedJournal = localStorage.getItem(JOURNAL_STORAGE_KEY);
     if (storedJournal !== null) journalState = SignalJournal.restoreState(JSON.parse(storedJournal));
-    if (localStorage.getItem(EXIT_RULE_STORAGE_KEY) === "trailing_1r") {
-      selectedExitRule = "trailing_1r";
-    }
   } catch (error) {
     journalStorageAvailable = false;
     journalStorageError = "تعذر قراءة سجل الإشارات التجريبي المحلي. امسح بيانات الموقع ثم أعد فتح الصفحة.";
@@ -77,7 +71,6 @@ const elements = {
   scenarioGrid: document.getElementById("scenarioGrid"),
   useScenarioButton: document.getElementById("useScenarioButton"),
   signalReason: document.getElementById("signalReason"),
-  exitRuleSelect: document.getElementById("exitRuleSelect"),
   exitRuleDescription: document.getElementById("exitRuleDescription"),
   notificationButton: document.getElementById("notificationButton"),
   notificationStatus: document.getElementById("notificationStatus"),
@@ -400,28 +393,8 @@ function sendJournalNotification(event) {
 }
 
 function renderExitRuleDescription() {
-  const activeRule = journalState.active && journalState.active.exitRule;
-  const selection = selectedExitRule === "trailing_1r"
-    ? "الجديدة: بعد +1R يتحرك الوقف إلى التعادل ثم يتبع أفضل سعر بمسافة 1R؛ الهدف 2R."
-    : "الحالية: الخروج عند الإبطال أو الهدف الأول 1R أو زوال شرط الإشارة.";
-  const current = activeRule && activeRule !== selectedExitRule
-    ? " السيناريو المفتوح يحتفظ بقاعدته الأصلية؛ الاختيار يسري على الإشارات الجديدة."
-    : " الاختيار يسري على الإشارات الجديدة.";
-  elements.exitRuleSelect.value = selectedExitRule;
-  elements.exitRuleDescription.textContent = `${selection}${current}${exitRuleSaveError ? ` ${exitRuleSaveError}` : ""}`;
-}
-
-function changeExitRule() {
-  const value = elements.exitRuleSelect.value;
-  if (!["existing", "trailing_1r"].includes(value)) return;
-  selectedExitRule = value;
-  try {
-    localStorage.setItem(EXIT_RULE_STORAGE_KEY, selectedExitRule);
-    exitRuleSaveError = "";
-  } catch (error) {
-    exitRuleSaveError = "تعذر حفظ اختيار الخروج؛ قد يعود إلى القاعدة الحالية بعد إعادة التحميل.";
-  }
-  render();
+  elements.exitRuleDescription.textContent =
+    "اختبار CSV يعرض جنبًا إلى جنب الوقف الابتدائي مع هدف 2R، والوقف المتحرك بعد +1R مع هدف 2R. لا تُستخدم القواعد لتوليد تنبيهات مباشرة.";
 }
 
 function renderNotificationPermission() {
@@ -483,7 +456,7 @@ function renderJournal(now = Date.now()) {
       latest,
       analysisResult,
       now,
-      { allowProcessing, maxAgeMs: MAX_FRESH_AGE_MS, exitRule: selectedExitRule }
+      { allowProcessing, maxAgeMs: MAX_FRESH_AGE_MS }
     );
     if (result.state !== journalState) {
       journalState = result.state;
@@ -715,7 +688,6 @@ function initialize() {
   elements.manualModeButton.addEventListener("click", () => switchMode("manual"));
   elements.addManualButton.addEventListener("click", addManualObservation);
   elements.useScenarioButton.addEventListener("click", useScenarioInCalculator);
-  elements.exitRuleSelect.addEventListener("change", changeExitRule);
   elements.notificationButton.addEventListener("click", requestBrowserNotificationPermission);
   for (const input of [elements.riskBudget, elements.calcEntry, elements.calcStop]) {
     input.addEventListener("input", () => {
