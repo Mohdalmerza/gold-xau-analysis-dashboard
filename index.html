@@ -17,19 +17,28 @@
       <div class="topbar-note"><span class="live-dot" id="statusDot"></span><span id="sourceStatus">جارٍ الاتصال بمصدر السعر…</span></div>
     </header>
 
+    <nav class="section-nav" aria-label="التنقل بين أقسام اللوحة">
+      <a href="#quotePanel">السعر المباشر</a>
+      <a href="#analysisPanel">التحليل</a>
+      <a href="#journalPanel">سجل التنبيهات</a>
+      <a href="#sourcePanel">مصدر السعر والإدخال</a>
+      <a href="#observationsPanel">سجل الأسعار</a>
+      <a href="#backtestPanel">الاختبار التاريخي</a>
+    </nav>
+
     <main>
       <section class="intro">
         <div>
-          <p class="eyebrow">السوق الفوري · XAU/USD</p>
+          <p class="eyebrow">السعر العام المباشر · XAU/USD · قراءة فقط</p>
           <h1>الذهب مقابل الدولار</h1>
-          <p class="intro-copy">سعر استرشادي للأونصة الترويسية، مع شروط فنية قابلة للفحص لا توصيات شخصية.</p>
+          <p class="intro-copy">سعر استرشادي من Gold-API مع شروط فنية واضحة. ليس سعر تنفيذ وسيط ولا توصية شخصية.</p>
         </div>
         <button class="button button-primary" id="refreshButton" type="button">تحديث السعر <span aria-hidden="true">↻</span></button>
       </section>
 
-      <section class="quote-card" aria-label="السعر الحالي">
+      <section class="quote-card" id="quotePanel" aria-label="السعر العام المباشر الاسترشادي XAU/USD، قراءة فقط">
         <div class="quote-label-row">
-          <span class="eyebrow">السعر الاسترشادي</span>
+          <span class="eyebrow">السعر العام الاسترشادي · USD للأونصة</span>
           <span class="freshness fresh" id="freshnessBadge">بانتظار البيانات</span>
         </div>
         <div class="quote-main">
@@ -41,29 +50,12 @@
           </div>
         </div>
         <div class="source-row">
-          <span>المصدر: <a href="https://api.gold-api.com/price/XAU" target="_blank" rel="noopener noreferrer">Gold-API · XAU</a></span>
+          <span>مصدر عام للقراءة فقط: <a href="https://api.gold-api.com/price/XAU" target="_blank" rel="noopener noreferrer">Gold-API · XAU</a></span>
           <span id="quoteError" class="inline-error" role="status"></span>
         </div>
       </section>
 
-      <section class="mode-panel panel">
-        <div class="panel-heading">
-          <div><p class="eyebrow">طريقة إدخال السعر</p><h2>اختر مصدر الملاحظات</h2></div>
-          <div class="mode-toggle" role="group" aria-label="مصدر السعر">
-            <button type="button" class="mode-button active" id="liveModeButton" aria-pressed="true">سعر عام مباشر</button>
-            <button type="button" class="mode-button" id="manualModeButton" aria-pressed="false">إدخال يدوي</button>
-          </div>
-        </div>
-        <p class="source-caveat">Gold-API يعرض سعرًا استرشاديًا، لا سعر وسيط تداول أو شموع تاريخية. لا يحتوي هذا التطبيق على وصول لحساب أو وسيط.</p>
-        <div id="manualPanel" class="manual-panel" hidden>
-          <label>السعر الملاحظ (USD/oz)<input id="manualPrice" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="مثال: 2,350.00"></label>
-          <label>وقت الملاحظة<input id="manualTime" type="datetime-local"></label>
-          <button class="button button-secondary" id="addManualButton" type="button">حفظ ملاحظة سعر</button>
-          <p class="manual-help">أدخل سعرًا قرأته بنفسك من مصدر تثق به. يُوسم كسعر يدوي ولا يُخلط مع سجل Gold-API. أضف ملاحظات متباعدة دقيقةً على الأقل لبناء سجل محلي؛ لا تُنشأ بيانات تاريخية تلقائيًا.</p>
-        </div>
-      </section>
-
-      <section class="analysis-grid">
+      <section class="analysis-grid" id="analysisPanel" aria-label="التحليل الفني التعليمي وحاسبة المخاطرة">
         <article class="panel signal-panel" aria-labelledby="signalTitle">
           <div class="panel-heading">
             <div><p class="eyebrow">شرط فني تعليمي</p><h2 id="signalTitle">التحليل · إطار ملاحظات الدقيقة</h2></div>
@@ -114,21 +106,7 @@
         </aside>
       </section>
 
-      <section class="panel observations-panel">
-        <div class="panel-heading">
-          <div><p class="eyebrow">سجل محلي</p><h2>الملاحظات المستخدمة للحساب</h2></div>
-          <span class="record-count" id="recordCount">0 / 21</span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>وقت الملاحظة</th><th>السعر (USD/oz)</th><th>النوع</th><th>العمر</th></tr></thead>
-            <tbody id="observationsBody"><tr><td colspan="4">لا توجد ملاحظات بعد.</td></tr></tbody>
-          </table>
-        </div>
-        <p class="storage-note">السجل محفوظ في localStorage على هذا المتصفح والجهاز فقط؛ لا تتم مزامنته أو إرساله لأي خادم. احذف بيانات الموقع من المتصفح لمسح السجل.</p>
-      </section>
-
-      <section class="panel journal-panel" aria-labelledby="journalTitle">
+      <section class="panel journal-panel" id="journalPanel" aria-labelledby="journalTitle">
         <div class="panel-heading">
           <div><p class="eyebrow">سجل محاكاة تعليمي</p><h2 id="journalTitle">أوقات الدخول والخروج الافتراضية</h2></div>
           <span class="proxy-badge">لا صفقة فعلية</span>
@@ -159,7 +137,38 @@
         <p class="storage-note">الأحداث والسيناريو المفتوح محفوظان محليًا في هذا المتصفح فقط. تتوقف المتابعة عند إغلاق الصفحة أو تعطل الشبكة/تأخر السعر؛ لا تُستنتج أحداث خلال فترة الانقطاع ولا تُستعاد من شموع تاريخية.</p>
       </section>
 
-      <section class="panel backtest-panel" aria-labelledby="backtestTitle">
+      <section class="mode-panel panel" id="sourcePanel" aria-labelledby="sourceTitle">
+        <div class="panel-heading">
+          <div><p class="eyebrow">مصدر السعر والملاحظات</p><h2 id="sourceTitle">بيانات عامة فقط</h2></div>
+          <div class="mode-toggle" role="group" aria-label="اختيار مصدر السعر">
+            <button type="button" class="mode-button active" id="liveModeButton" aria-pressed="true">Gold-API · مباشر للقراءة</button>
+            <button type="button" class="mode-button" id="manualModeButton" aria-pressed="false">إدخال يدوي</button>
+          </div>
+        </div>
+        <p class="source-caveat">Gold-API مصدر عام استرشادي، لا يمثل سعر تنفيذ Exness أو أي وسيط، ولا يوفر شموع OHLC. لا يوجد اتصال بحساب تداول أو تنفيذ أوامر.</p>
+        <div id="manualPanel" class="manual-panel" hidden>
+          <label>السعر الملاحظ (USD/oz)<input id="manualPrice" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="مثال: 2,350.00"></label>
+          <label>وقت الملاحظة<input id="manualTime" type="datetime-local"></label>
+          <button class="button button-secondary" id="addManualButton" type="button">حفظ ملاحظة سعر</button>
+          <p class="manual-help">أدخل سعرًا قرأته بنفسك من مصدر تثق به. يُوسم كسعر يدوي ولا يُخلط مع سجل Gold-API. أضف ملاحظات متباعدة دقيقةً على الأقل لبناء سجل محلي؛ لا تُنشأ بيانات تاريخية تلقائيًا.</p>
+        </div>
+      </section>
+
+      <section class="panel observations-panel" id="observationsPanel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">سجل محلي</p><h2>الملاحظات المستخدمة للحساب</h2></div>
+          <span class="record-count" id="recordCount">0 / 21</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>وقت الملاحظة</th><th>السعر (USD/oz)</th><th>النوع</th><th>العمر</th></tr></thead>
+            <tbody id="observationsBody"><tr><td colspan="4">لا توجد ملاحظات بعد.</td></tr></tbody>
+          </table>
+        </div>
+        <p class="storage-note">السجل محفوظ في localStorage على هذا المتصفح والجهاز فقط؛ لا تتم مزامنته أو إرساله لأي خادم. احذف بيانات الموقع من المتصفح لمسح السجل.</p>
+      </section>
+
+      <section class="panel backtest-panel" id="backtestPanel" aria-labelledby="backtestTitle">
         <div class="panel-heading">
           <div><p class="eyebrow">مقارنة تاريخية تجريبية · نفس عينة 30 يومًا</p><h2 id="backtestTitle">Binance PAXGUSDT · شموع دقيقة</h2></div>
           <span class="proxy-badge">وكيل ذهب رقمي / USDT</span>
